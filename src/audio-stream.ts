@@ -1,6 +1,6 @@
 import { createServer, type Server, type ServerResponse } from 'node:http';
 
-const MAX_BUFFER_BYTES = 352_800; // two seconds of 44.1 kHz, stereo, 16-bit PCM
+const MAX_BUFFER_BYTES = 384_000; // two seconds of 48 kHz, stereo, 16-bit PCM
 const MAX_CLIENT_BACKLOG = 1_000_000;
 
 export class PcmHttpStream {
@@ -41,7 +41,7 @@ export class PcmHttpStream {
   write(data: Buffer, sampleRate: number, channels: number): void {
     if (this.failed) return;
     if (!this.format) this.format = { rate: sampleRate, channels };
-    if (this.format.rate !== sampleRate || this.format.channels !== channels) { this.onError(new Error('AirPlay PCM format changed during a live stream')); return; }
+    if (this.format.rate !== sampleRate || this.format.channels !== channels) { this.failed = true; this.onError(new Error('AirPlay PCM format changed during a live stream')); return; }
     if (this.clients.size === 0) {
       this.pending.push(Buffer.from(data)); this.pendingBytes += data.length;
       if (this.pendingBytes > MAX_BUFFER_BYTES && !this.bufferOverflowReported) {
@@ -61,6 +61,12 @@ export class PcmHttpStream {
       }
       client.write(data);
     }
+  }
+
+  reset(): void {
+    for (const client of this.clients) client.end();
+    this.clients.clear(); this.pending.length = 0; this.pendingBytes = 0;
+    this.format = undefined; this.bufferOverflowReported = false; this.failed = false;
   }
 
   close(): void {

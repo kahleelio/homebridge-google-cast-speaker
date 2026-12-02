@@ -2,7 +2,7 @@
   "pluginAlias": "GoogleCastSpeaker",
   "pluginType": "platform",
   "singular": true,
-  "headerDisplay": "Cast speakers appear as individual HomeKit speaker accessories. AirPlay receiving is experimental and requires a reachable IPv4 interface.",
+  "headerDisplay": "Cast speakers appear as HomeKit speaker accessories. AirPlay 2 receivers require Shairport Sync, NQPTP, and Avahi on the Linux Homebridge host.",
   "schema": {
     "type": "object",
     "properties": {
@@ -10,6 +10,7 @@
       "discover": { "title": "Discover Cast devices automatically", "type": "boolean", "default": true },
       "speakers": { "title": "Speakers", "type": "array", "items": { "type": "object", "properties": { "name": { "title": "Name", "type": "string" }, "ip": { "title": "IPv4 address", "type": "string", "format": "ipv4" }, "port": { "title": "Cast port", "type": "integer", "default": 8009, "minimum": 1, "maximum": 65535 }, "id": { "title": "Stable device identifier", "type": "string" } }, "required": ["name", "ip"] } },
       "ipv4": { "title": "Advertised IPv4 address (optional override)", "type": "string", "format": "ipv4" },
+      "shairportSyncPath": { "title": "Shairport Sync AirPlay 2 executable", "type": "string", "default": "shairport-sync", "description": "Path to a Shairport Sync build with AirPlay 2 and stdout output enabled. NQPTP must also be installed and running." },
       "syncVolume": { "title": "Synchronize Cast and Home volume", "type": "boolean", "default": true },
       "logLevel": { "title": "Logging level", "type": "string", "enum": ["error", "warn", "info", "debug"], "default": "info" }
     }

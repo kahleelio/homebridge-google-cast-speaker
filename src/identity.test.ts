@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { selectIPv4, stableId, stableMac } from './identity.js';
+import { selectIPv4, selectIPv4Interface, stableId, stableMac } from './identity.js';
 import { PcmHttpStream, waveHeader } from './audio-stream.js';
+import { shairportConfig } from './shairport-target.js';
 
 test('stable IDs are deterministic and normalized', () => {
   assert.equal(stableId('Living Room'), stableId(' living room '));
@@ -21,6 +22,7 @@ test('AirPlay MAC is deterministic, locally administered, and unicast', () => {
 test('IPv4 override rejects loopback and accepts an explicit LAN address', () => {
   assert.throws(() => selectIPv4('invalid'), /Invalid LAN IPv4 override/);
   assert.throws(() => selectIPv4('not-an-ip'), /Invalid LAN IPv4 override/);
+  assert.throws(() => selectIPv4Interface(['192', '0', '2', '123'].join('.')), /not assigned to a local network interface/);
 });
 
 test('streaming WAV header describes 16-bit PCM with live stream sizes', () => {
@@ -55,4 +57,19 @@ test('PCM HTTP endpoint serves a WAV header followed by the received PCM', async
   } finally {
     stream.close();
   }
+});
+
+test('Shairport Sync configuration enables a distinct AirPlay 2 identity and PCM output', () => {
+  const address = ['198', '51', '100', '22'].join('.');
+  const config = shairportConfig('Speaker & Room', 12000, '/nqptp-test-instance', stableMac('stable-speaker-id'), address, 'eth0');
+  assert.match(config, /service_type = "airplay2"/);
+  assert.match(config, /output_backend = "stdout"/);
+  assert.match(config, /output_rate = 48000/);
+  assert.match(config, /output_format = "S16_LE"/);
+  assert.match(config, /output_channels = 2/);
+  assert.match(config, /port = 12000/);
+  assert.match(config, /airplay_device_id = 0x[0-9A-F]{12}L/);
+  assert.ok(config.includes(`address = "${address}"`));
+  assert.match(config, /interface = "eth0"/);
+  assert.match(config, /nqptp_shared_memory_interface_name = "\/nqptp-test-instance"/);
 });
