@@ -5,7 +5,7 @@
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "type": "module",
-  "files": ["dist", "config.schema.json", "README.md", "LICENSE"],
+  "files": ["dist", "config.schema.json", "scripts/setup-airplay2.sh", "README.md", "LICENSE"],
   "engines": {
     "node": "^20.0.0 || ^22.0.0 || ^24.0.0",
     "homebridge": ">=1.8.0"
@@ -18,7 +18,6 @@
   ],
   "license": "MIT",
   "scripts": {
-    "prepare": "npm run build",
     "build": "tsc -p tsconfig.json",
     "test": "npm run build && node --test dist/**/*.test.js"
   },

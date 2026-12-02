@@ -12,40 +12,16 @@ AirPlay receiving uses the external Shairport Sync project rather than a partial
 
 The Homebridge host must run Linux with Shairport Sync built for AirPlay 2 and its `stdout` PCM backend, plus one system NQPTP daemon and Avahi. Shairport Sync must be built with AirPlay 2, FFmpeg, OpenSSL and stdout support; NQPTP must support multiple clients and have exclusive access to timing ports 319 and 320. The plugin starts one Shairport Sync process per speaker, each with its own listening port and NQPTP clock. See the upstream [build guide](https://github.com/mikebrady/shairport-sync/blob/master/BUILD.md), [configuration options](https://github.com/mikebrady/shairport-sync/blob/master/CONFIGURATION%20FLAGS.md), [multiple-instance guide](https://github.com/mikebrady/shairport-sync/blob/master/ADVANCED%20TOPICS/RunningMultipleInstances.md), and [AirPlay 2 compatibility notes](https://github.com/mikebrady/shairport-sync/blob/master/AIRPLAY2.md).
 
-#### Build Shairport Sync and NQPTP on Ubuntu/Debian
+#### One-time AirPlay 2 setup on Ubuntu/Debian
 
-These system prerequisites are separate from installing the Homebridge plugin. The commands follow the upstream build guides and compile stdout support into Shairport Sync:
+The plugin package includes a setup script that fetches the upstream Shairport Sync and NQPTP sources, installs build dependencies, compiles the AirPlay 2 PCM receiver, and enables Avahi and NQPTP as system services. It automates the build and service setup; run it once from a Linux administrator account. The Homebridge service account should remain unprivileged because NQPTP needs system-level access to UDP ports 319 and 320.
 
-```sh
-sudo apt update
-sudo apt install --no-install-recommends build-essential git autoconf automake libtool \
-  libpopt-dev libconfig-dev libasound2-dev avahi-daemon libavahi-client-dev libssl-dev \
-  libsoxr-dev libplist-dev libsodium-dev uuid-dev libgcrypt-dev xxd libplist-utils \
-  libavutil-dev libavcodec-dev libavformat-dev
+For this Homebridge installation, switch from the homebridge account to your Linux administrator account, then run:
 
-git clone https://github.com/mikebrady/nqptp.git
-cd nqptp
-autoreconf -fi
-./configure --with-systemd-startup
-make
-sudo make install
-sudo systemctl enable --now nqptp
-cd ..
+    sudo bash /opt/homebridge/lib/node_modules/homebridge-google-cast-speaker/scripts/setup-airplay2.sh
 
-git clone https://github.com/mikebrady/shairport-sync.git
-cd shairport-sync
-autoreconf -fi
-./configure --sysconfdir=/etc --with-soxr --with-avahi --with-ssl=openssl \
-  --with-systemd-startup --with-airplay-2 --with-stdout
-make
-sudo make install
-sudo systemctl disable --now shairport-sync
-sudo systemctl enable --now avahi-daemon
-```
-
-The plugin starts Shairport Sync itself once per configured speaker, so leave the single default Shairport Sync service disabled. Keep NQPTP and Avahi running as system services. Verify `shairport-sync -V` reports AirPlay 2/FFmpeg support and `shairport-sync -h` lists `stdout`. Debian 13 and Ubuntu 24.10 or later may need the extra `systemd-dev` package; check the upstream build guide for the cautions about that package. On a host firewall, allow mDNS and LAN traffic to the per-speaker AirPlay ports and the Homebridge host's dynamic HTTP audio port; allow UDP 319/320 for NQPTP.
-
-In Homebridge Config UI, set **Shairport Sync AirPlay 2 executable** if the binary is not on the service PATH. The plugin creates a private temporary config per speaker and removes it at shutdown. It expects NQPTP and Avahi to be system services; it does not install or configure them.
+If your global npm package directory differs, get it from the Homebridge account with npm root -g and substitute that directory in the script path. The script supports Debian and Ubuntu. It leaves the default standalone Shairport Sync service disabled because the plugin launches one receiver process per speaker. On a host firewall, allow mDNS and LAN traffic to the per-speaker AirPlay ports and Homebridge's dynamic HTTP audio port, and allow UDP 319/320 for NQPTP.
+In Homebridge Config UI, set **Shairport Sync AirPlay 2 executable** if the binary is not on the service PATH. The plugin creates a private temporary config per speaker and removes it at shutdown. The bundled setup script installs NQPTP and Avahi as system services; the plugin starts and manages Shairport Sync processes per speaker.
 
 Shairport Sync notes that AirPlay 2 timing may be unreliable inside virtual machines, although its `stdout` output path can work better than sending sound to a virtual ALSA/PipeWire device. A bridged Linux VM is necessary for multicast discovery, but actual timing and playback still need hardware validation.
 
@@ -62,10 +38,10 @@ The current HomeKit bridge requires only a local network connection for pairing 
 Install the current public GitHub version on the Linux Homebridge host with:
 
 ```sh
-sudo npm install -g git+https://github.com/kahleelio/homebridge-google-cast-speaker.git#main
+npm install -g 'git+https://github.com/kahleelio/homebridge-google-cast-speaker.git#main'
 ```
 
-The package builds itself during installation. Restart Homebridge and add the **Google Cast Speakers** platform in the Config UI. Pair the Homebridge bridge with the Home app using its setup code.
+The repository includes its compiled runtime and Linux setup script, so the GitHub install does not need TypeScript or a build step. Do not use sudo for the npm install: Homebridge's service-managed installation should run as the homebridge account. Restart Homebridge and add the **Google Cast Speakers** platform in the Config UI. Pair the Homebridge bridge with the Home app using its setup code.
 
 ## Configuration
 
