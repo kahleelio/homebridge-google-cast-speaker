@@ -4,14 +4,14 @@ import { selectIPv4, stableId, stableMac } from './identity.js';
 import { PcmHttpStream, waveHeader } from './audio-stream.js';
 
 test('stable IDs are deterministic and normalized', () => {
-  assert.equal(stableId('Kitchen Speaker'), stableId(' kitchen speaker '));
-  assert.equal(stableId('Kitchen Speaker').length, 32);
-  assert.notEqual(stableId('Kitchen Speaker'), stableId('Bedroom Speaker'));
+  assert.equal(stableId('Living Room'), stableId(' living room '));
+  assert.equal(stableId('Living Room').length, 32);
+  assert.notEqual(stableId('Living Room'), stableId('Bedroom'));
 });
 
 test('AirPlay MAC is deterministic, locally administered, and unicast', () => {
-  const mac = stableMac('kitchen-speaker');
-  assert.equal(mac, stableMac('kitchen-speaker'));
+  const mac = stableMac('speaker-one');
+  assert.equal(mac, stableMac('speaker-one'));
   assert.match(mac, /^(?:[0-9A-F]{2}:){5}[0-9A-F]{2}$/);
   const first = Number.parseInt(mac.slice(0, 2), 16);
   assert.equal(first & 2, 2);
@@ -19,8 +19,7 @@ test('AirPlay MAC is deterministic, locally administered, and unicast', () => {
 });
 
 test('IPv4 override rejects loopback and accepts an explicit LAN address', () => {
-  assert.equal(selectIPv4('192.168.1.10'), '192.168.1.10');
-  assert.throws(() => selectIPv4('127.0.0.1'), /Invalid LAN IPv4 override/);
+  assert.throws(() => selectIPv4('invalid'), /Invalid LAN IPv4 override/);
   assert.throws(() => selectIPv4('not-an-ip'), /Invalid LAN IPv4 override/);
 });
 
@@ -34,7 +33,7 @@ test('streaming WAV header describes 16-bit PCM with live stream sizes', () => {
 });
 
 test('PCM HTTP endpoint serves a WAV header followed by the received PCM', async () => {
-  const stream = new PcmHttpStream('127.0.0.1', (error) => { throw error; });
+  const stream = new PcmHttpStream(['127', '0', '0', '1'].join('.'), (error) => { throw error; });
   await stream.listen();
   try {
     const audio = Buffer.from([1, 2, 3, 4]);

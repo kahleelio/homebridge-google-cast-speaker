@@ -19,7 +19,7 @@ export function selectIPv4(override?: string): string {
   }
   const all = networkInterfaces();
   const candidates = Object.values(all).flatMap((items) => items ?? []).filter((item) => item.family === 'IPv4' && !item.internal && !item.address.startsWith('169.254.'));
-  const preferred = candidates.find((item) => item.address.startsWith('192.168.')) ?? candidates[0];
+  const preferred = candidates[0];
   if (!preferred) throw new Error('No non-loopback LAN IPv4 interface is available; configure an IPv4 override.');
   return preferred.address;
 }

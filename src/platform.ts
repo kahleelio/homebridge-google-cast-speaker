@@ -30,10 +30,7 @@ export class CastSpeakerPlatform implements DynamicPlatformPlugin {
   configureAccessory(accessory: PlatformAccessory): void { this.known.set(accessory.UUID, accessory); }
 
   private async start(config: PluginConfig): Promise<void> {
-    const devices = config.speakers ?? [
-      { name: 'Kitchen Speaker', ip: '192.168.1.223', port: 8009, id: 'kitchen-speaker' },
-      { name: 'Exersise Speaker', ip: '192.168.1.222', port: 8009, id: 'exersise-speaker' },
-    ];
+    const devices = config.speakers ?? [];
     for (const speaker of devices) this.addSpeaker(speaker, config.syncVolume !== false);
     if (config.discover !== false) this.startDiscovery(config.syncVolume !== false);
   }
