@@ -1,0 +1,17 @@
+declare module 'castv2-client' {
+  import { EventEmitter } from 'node:events';
+  export class Client extends EventEmitter {
+    connect(options: { host: string; port?: number }, callback: () => void): void;
+    launch<T>(receiver: new (...args: any[]) => T, callback: (error: Error | null, application: T) => void): void;
+    close(): void;
+    setVolume(options: { level?: number; muted?: boolean }, callback: (error?: Error, volume?: { level: number; muted: boolean }) => void): void;
+    getVolume(callback: (error?: Error, volume?: { level: number; muted: boolean }) => void): void;
+  }
+  export class DefaultMediaReceiver extends EventEmitter {
+    play(callback: (error?: Error) => void): void;
+    pause(callback: (error?: Error) => void): void;
+    stop(callback: (error?: Error) => void): void;
+    setVolume(level?: number, mutedOrCallback?: boolean | ((error?: Error) => void), callback?: (error?: Error) => void): void;
+    load(media: { contentId: string; contentType: string; streamType: string }, options: { autoplay: boolean }, callback: (error?: Error) => void): void;
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "name": "homebridge-google-cast-speaker",
+  "version": "1.0.0",
+  "description": "Expose Google Cast speakers as HomeKit speakers and AirPlay receivers",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "type": "module",
+  "files": ["dist", "config.schema.json", "README.md", "LICENSE"],
+  "engines": {
+    "node": "^20.0.0 || ^22.0.0 || ^24.0.0",
+    "homebridge": ">=1.8.0"
+  },
+  "keywords": [
+    "homebridge-plugin",
+    "homebridge",
+    "google-cast",
+    "airplay"
+  ],
+  "license": "MIT",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test dist/**/*.test.js"
+  },
+  "dependencies": {
+    "@sonn-audio/node-airplay": "^0.1.3",
+    "bonjour-service": "^1.3.0",
+    "castv2-client": "^1.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "homebridge": "^1.8.0",
+    "typescript": "^5.7.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/kahleelio/homebridge-google-cast-speaker.git"
+  },
+  "bugs": {
+    "url": "https://github.com/kahleelio/homebridge-google-cast-speaker/issues"
+  },
+  "homepage": "https://github.com/kahleelio/homebridge-google-cast-speaker"
+}
