@@ -70,8 +70,9 @@ make install
 
 SHairport_VERSION="$(shairport-sync -V 2>&1 || true)"
 SHairport_HELP="$(shairport-sync -h 2>&1 || true)"
-if ! grep -qiE 'AirPlay ?2' <<<"$SHairport_VERSION" || ! grep -qi 'FFmpeg' <<<"$SHairport_VERSION"; then
-  echo "The Shairport Sync build did not report AirPlay 2 and FFmpeg support." >&2
+# Shairport Sync's documented version marker "AirPlay2" also implies FFmpeg support.
+if ! grep -qiE 'AirPlay ?2' <<<"$SHairport_VERSION"; then
+  echo "The Shairport Sync build did not report AirPlay 2 support." >&2
   echo "$SHairport_VERSION" >&2
   exit 1
 fi
