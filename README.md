@@ -38,7 +38,7 @@ The current HomeKit bridge requires only a local network connection for pairing 
 Install the current public GitHub version on the Linux Homebridge host with:
 
 ```sh
-npm install -g 'git+https://github.com/kahleelio/homebridge-google-cast-speaker.git#main'
+npm install -g --script-shell=/bin/sh 'git+https://github.com/kahleelio/homebridge-google-cast-speaker.git#main'
 ```
 
 The repository includes its compiled runtime and Linux setup script, so the GitHub install does not need TypeScript or a build step. Do not use sudo for the npm install: Homebridge's service-managed installation should run as the homebridge account. Restart Homebridge and add the **Google Cast Speakers** platform in the Config UI. Pair the Homebridge bridge with the Home app using its setup code.
