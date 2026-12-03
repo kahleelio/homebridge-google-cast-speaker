@@ -11,6 +11,7 @@ class FakeMediaReceiver extends EventEmitter {
         this.loaded = loaded;
     }
     close() { this.emit('close'); }
+    getStatus(callback) { callback(null, { playerState: 'PLAYING' }); }
     load(media, _options, callback) { this.loaded(media); callback(); }
     play(callback) { callback(); }
     pause(callback) { callback(); }
@@ -20,6 +21,7 @@ test('Cast connection joins existing media without launching or interrupting the
     const session = { appId: 'music-app', sessionId: 'existing-session', transportId: 'receiver-1', namespaces: [{ name: 'urn:x-cast:com.google.cast.media' }] };
     let loadedMetadata;
     const receiver = new FakeMediaReceiver(session, (media) => { loadedMetadata = media.metadata; });
+    const statuses = [];
     let launches = 0;
     let joins = 0;
     const client = Object.assign(new EventEmitter(), {
@@ -32,10 +34,13 @@ test('Cast connection joins existing media without launching or interrupting the
         close: () => undefined,
     });
     const device = new CastDevice({ name: 'Speaker', ip: '192.0.2.20' }, () => undefined, () => client);
+    device.onStatus((status) => { if (status.playerState)
+        statuses.push(status.playerState); });
     try {
         await device.connect();
         assert.equal(launches, 0);
         assert.equal(joins, 1);
+        assert.deepEqual(statuses, ['PLAYING'], 'joining an active app reads its current playback state');
         await device.load('http://192.0.2.1:1234/audio.wav', 'audio/wav', { title: 'A song', artist: 'An artist', albumName: 'An album' });
         assert.equal(launches, 1);
         assert.deepEqual(loadedMetadata, { type: 3, metadataType: 3, title: 'A song', artist: 'An artist', albumName: 'An album' });

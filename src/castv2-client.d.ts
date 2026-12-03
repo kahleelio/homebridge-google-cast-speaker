@@ -25,6 +25,7 @@ declare module 'castv2-client' {
   export class DefaultMediaReceiver extends EventEmitter {
     session: CastSession;
     close(): void;
+    getStatus(callback: (error: Error | null, status?: CastStatus) => void): void;
     play(callback: (error?: Error) => void): void;
     pause(callback: (error?: Error) => void): void;
     stop(callback: (error?: Error) => void): void;

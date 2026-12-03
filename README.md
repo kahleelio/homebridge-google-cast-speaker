@@ -4,7 +4,7 @@ Homebridge platform plugin that exposes Google Cast speakers as individual HomeK
 
 ## Current status
 
-This is an early implementation. Cast connection, HomeKit media state, play/pause, mute, and volume controls are implemented. Automatic discovery uses `_googlecast._tcp`; static IP entries are also supported. Each configured speaker has an AirPlay receiver. The plugin ignores idle PCM and issues Cast LOAD only after Shairport Sync reports an active AirPlay play session and audio arrives. It then captures 48 kHz signed 16-bit stereo PCM and serves it as a bounded HTTP WAV live stream. Hardware control and AirPlay 2 playback have **not** been validated end to end on physical Google Home Minis.
+This is an early implementation. Cast connection, HomeKit media state, play/pause, mute, and volume controls are implemented. When joining an app that is already playing, the plugin requests an immediate Cast media status snapshot so HomeKit does not have to wait for a later status broadcast. Automatic discovery uses `_googlecast._tcp`; static IP entries are also supported. Each configured speaker has an AirPlay receiver. The plugin ignores idle PCM and issues Cast LOAD only after Shairport Sync reports an active AirPlay play session and audio arrives. It then captures 48 kHz signed 16-bit stereo PCM and serves it as a bounded HTTP WAV live stream. Hardware control and AirPlay 2 playback have **not** been validated end to end on physical Google Home Minis.
 
 ### Sending SiriusXM audio
 

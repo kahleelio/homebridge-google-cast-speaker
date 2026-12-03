@@ -112,6 +112,16 @@ export class CastDevice {
     this.activeSessionId = receiver.session?.sessionId;
     receiver.on('status', (status: CastStatus) => this.statusListeners.forEach((listener) => listener(status)));
     receiver.once('close', () => { if (this.receiver === receiver) { this.receiver = undefined; this.activeSessionId = undefined; } });
+    // Joining an app that was already playing does not reliably broadcast MEDIA_STATUS
+    // to a newly connected sender. Request the snapshot so HomeKit can expose current
+    // playback state and its play/pause controls immediately.
+    receiver.getStatus((error, status) => {
+      if (error) {
+        this.log(`${this.config.name}: couldn't read the active Cast media status: ${error.message}`);
+        return;
+      }
+      if (status && this.receiver === receiver) this.statusListeners.forEach((listener) => listener(status));
+    });
   }
   private scheduleRetry(): void {
     if (this.stopped || this.retry) return;
