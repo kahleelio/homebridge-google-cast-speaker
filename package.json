@@ -1,6 +1,7 @@
 {
   "name": "homebridge-google-cast-speaker",
-  "version": "1.0.2",
+  "displayName": "Google Cast Speaker",
+  "version": "1.0.3",
   "description": "Expose Google Cast speakers as HomeKit speakers and AirPlay receivers",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -12,6 +13,7 @@
   },
   "keywords": [
     "homebridge-plugin",
+    "supports-hap",
     "homebridge",
     "google-cast",
     "airplay"

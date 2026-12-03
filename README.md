@@ -6,6 +6,14 @@ Homebridge platform plugin that exposes Google Cast speakers as individual HomeK
 
 This is an early implementation. Cast connection, HomeKit media state, play/pause, mute, and volume controls are implemented. Automatic discovery uses `_googlecast._tcp`; static IP entries are also supported. Each configured speaker has an AirPlay receiver. The plugin ignores idle PCM and issues Cast LOAD only after Shairport Sync reports an active AirPlay play session and audio arrives. It then captures 48 kHz signed 16-bit stereo PCM and serves it as a bounded HTTP WAV live stream. Hardware control and AirPlay 2 playback have **not** been validated end to end on physical Google Home Minis.
 
+### Sending SiriusXM audio
+
+SiriusXM supports both Google Cast and AirPlay ([SiriusXM instructions](https://www.siriusxm.com/help/AirPlay-on-apple-device)). In the SiriusXM app, choose the plugin's **AirPlay receiver** from the iPhone/iPad AirPlay output list to send audio through this plugin to the configured Google speaker. This receiver is advertised by Shairport Sync and is a separate entry from the bridged Google Cast speaker in Apple Home. Pair the Shairport receiver with Apple Home separately using **Add Accessory → More Options** if you want its AirPlay speaker tile there.
+
+Choosing a Google Home Mini from SiriusXM's **Cast** picker sends audio straight to that Mini and bypasses this plugin. The plugin's HomeKit speaker tile is not an AirPlay or Google Cast destination. If the tile says **Controls not available**, first check that Homebridge is on the current plugin release and that the Cast device is connected; HomeKit play/pause also needs an active Cast media session. This plugin cannot make SiriusXM appear as a Google Cast receiver inside Homebridge.
+
+HomeKit's standard Smart Speaker service does not include track-title or artist fields. Shairport metadata is forwarded to the Cast stream when available, but Apple Home does not show that track metadata on the HomeKit speaker tile.
+
 AirPlay receiving uses the external Shairport Sync project rather than a partial Node protocol implementation. It handles AirPlay 2 pairing, realtime and buffered audio decoding, and multichannel downmix before emitting PCM. Each configured Cast speaker gets its own Shairport Sync process, explicit stable AirPlay device ID derived from the configured stable speaker ID, network port and NQPTP clock name. The receiver binds to the selected IPv4 interface. Shairport Sync advertises each receiver through Avahi; the plugin does not duplicate those AirPlay advertisements.
 
 ### AirPlay 2 prerequisite
@@ -33,15 +41,13 @@ The AirPlay receiver advertisements stay available so you can choose a speaker f
 
 The current HomeKit bridge requires only a local network connection for pairing and accessory controls; these do not require an Apple Home hub. Remote access while away, automations that require a hub, and Apple Home hub features do require a HomePod or Apple TV configured as a home hub.
 
-## Installation
+## Installation and updates
 
-Install the current public GitHub version on the Linux Homebridge host with:
+The Homebridge Config UI [**Plugins** screen](https://github.com/homebridge/homebridge-config-ui-x#plugin-screen) installs and updates plugins distributed through npm. This repository now includes a GitHub Actions release workflow: after the package has its initial npm publication and the npm package is configured to trust this repository's `publish.yml` workflow, publishing a GitHub Release runs the build and tests and publishes that version to npm. Homebridge Config UI can then install and update it from **Plugins**.
 
-```sh
-npm install -g --script-shell=/bin/sh 'git+https://github.com/kahleelio/homebridge-google-cast-speaker.git#main'
-```
+The first npm publication and npm trusted-publisher setup require the npm package owner's account. GitHub-only commits do not publish to npm or appear as Homebridge UI updates. The release workflow expects a GitHub release tag such as `v1.0.3` to match the version in `package.json`.
 
-The repository includes its compiled runtime and Linux setup script, so the GitHub install does not need TypeScript or a build step. Do not use sudo for the npm install: Homebridge's service-managed installation should run as the homebridge account. Restart Homebridge and add the **Google Cast Speakers** platform in the Config UI. Pair the Homebridge bridge with the Home app using its setup code.
+After the npm package is available, open Homebridge Config UI → **Plugins**, search for **Google Cast Speaker**, and install it there. Then add the **Google Cast Speakers** platform in the Config UI and pair the Homebridge bridge with Apple Home using its setup code. The plugin includes its compiled runtime and Linux setup script, so installing the npm package does not need TypeScript. The one-time AirPlay 2 system setup above still requires a Linux administrator because it installs OS packages and enables system services.
 
 ## Configuration
 
