@@ -1,4 +1,4 @@
-import { Client } from 'castv2-client';
+import { Client, type CastMediaMetadata } from 'castv2-client';
 import type { CastStatus, SpeakerConfig } from './types.js';
 export declare class CastDevice {
     readonly config: SpeakerConfig;
@@ -21,7 +21,7 @@ export declare class CastDevice {
     stopPlayback(): Promise<void>;
     setVolume(level: number): Promise<void>;
     setMuted(muted: boolean): Promise<void>;
-    load(url: string, contentType?: string): Promise<void>;
+    load(url: string, contentType?: string, metadata?: Pick<CastMediaMetadata, 'title' | 'artist' | 'albumName'>): Promise<void>;
     close(): void;
     private withReceiver;
     private joinSession;

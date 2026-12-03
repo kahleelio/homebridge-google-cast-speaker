@@ -35,7 +35,7 @@ export class CastDevice {
             }, 10000);
             client.on('error', (err) => {
                 clearTimeout(timeout);
-                this.log(`${this.config.name}: Cast connection error: ${err.message}`);
+                this.log(`${this.config.name}: Cast connection error: ${describeError(err)}`);
                 this.cleanupClient(client);
                 this.scheduleRetry();
                 resolve();
@@ -77,7 +77,7 @@ export class CastDevice {
             throw new Error(`${this.config.name} is not connected`);
         await new Promise((resolve, reject) => this.client.setVolume({ muted }, (err) => err ? reject(err) : resolve()));
     }
-    async load(url, contentType = 'audio/wav') {
+    async load(url, contentType = 'audio/wav', metadata) {
         await this.connect();
         if (!this.client)
             throw new Error(`${this.config.name} is not connected`);
@@ -87,7 +87,10 @@ export class CastDevice {
                 return;
             }
             this.attachReceiver(receiver);
-            receiver.load({ contentId: url, contentType, streamType: 'LIVE' }, { autoplay: true }, (loadError) => loadError ? reject(loadError) : resolve());
+            const mediaMetadata = metadata && Object.values(metadata).some((value) => Boolean(value?.trim()))
+                ? { type: 3, metadataType: 3, ...metadata }
+                : undefined;
+            receiver.load({ contentId: url, contentType, streamType: 'LIVE', ...(mediaMetadata ? { metadata: mediaMetadata } : {}) }, { autoplay: true }, (loadError) => loadError ? reject(loadError) : resolve());
         }));
     }
     close() { this.stopped = true; if (this.retry)
@@ -180,5 +183,9 @@ export class CastDevice {
         client.close();
     }
     catch { /* already closed */ } }
+}
+function describeError(error) {
+    const code = error.code;
+    return error.message?.trim() || code || error.stack?.split('\n', 1)[0] || error.name || String(error);
 }
 //# sourceMappingURL=cast-device.js.map

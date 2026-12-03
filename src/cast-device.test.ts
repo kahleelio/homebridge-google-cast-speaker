@@ -2,12 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { CastDevice } from './cast-device.js';
-import type { CastSession, Client, DefaultMediaReceiver } from 'castv2-client';
+import type { CastMediaMetadata, CastSession, Client, DefaultMediaReceiver } from 'castv2-client';
 
 class FakeMediaReceiver extends EventEmitter {
-  constructor(readonly session: CastSession, private readonly loaded: (contentId: string) => void = () => undefined) { super(); }
+  constructor(readonly session: CastSession, private readonly loaded: (media: { contentId: string; metadata?: CastMediaMetadata }) => void = () => undefined) { super(); }
   close(): void { this.emit('close'); }
-  load(media: { contentId: string }, _options: { autoplay: boolean }, callback: (error?: Error) => void): void { this.loaded(media.contentId); callback(); }
+  load(media: { contentId: string; metadata?: CastMediaMetadata }, _options: { autoplay: boolean }, callback: (error?: Error) => void): void { this.loaded(media); callback(); }
   play(callback: (error?: Error) => void): void { callback(); }
   pause(callback: (error?: Error) => void): void { callback(); }
   stop(callback: (error?: Error) => void): void { callback(); }
@@ -15,7 +15,8 @@ class FakeMediaReceiver extends EventEmitter {
 
 test('Cast connection joins existing media without launching or interrupting the app', async () => {
   const session: CastSession = { appId: 'music-app', sessionId: 'existing-session', transportId: 'receiver-1', namespaces: [{ name: 'urn:x-cast:com.google.cast.media' }] };
-  const receiver = new FakeMediaReceiver(session);
+  let loadedMetadata: CastMediaMetadata | undefined;
+  const receiver = new FakeMediaReceiver(session, (media) => { loadedMetadata = media.metadata; });
   let launches = 0;
   let joins = 0;
   const client = Object.assign(new EventEmitter(), {
@@ -32,8 +33,9 @@ test('Cast connection joins existing media without launching or interrupting the
     await device.connect();
     assert.equal(launches, 0);
     assert.equal(joins, 1);
-    await device.load('http://192.0.2.1:1234/audio.wav');
+    await device.load('http://192.0.2.1:1234/audio.wav', 'audio/wav', { title: 'A song', artist: 'An artist', albumName: 'An album' });
     assert.equal(launches, 1);
+    assert.deepEqual(loadedMetadata, { type: 3, metadataType: 3, title: 'A song', artist: 'An artist', albumName: 'An album' });
   } finally {
     device.close();
   }

@@ -6,6 +6,13 @@ declare module 'castv2-client' {
     transportId: string;
     namespaces?: Array<{ name: string }>;
   }
+  export interface CastMediaMetadata {
+    type?: number;
+    metadataType?: number;
+    title?: string;
+    artist?: string;
+    albumName?: string;
+  }
   export class Client extends EventEmitter {
     connect(options: { host: string; port?: number }, callback: () => void): void;
     launch<T>(receiver: new (...args: any[]) => T, callback: (error: Error | null, application: T) => void): void;
@@ -22,6 +29,6 @@ declare module 'castv2-client' {
     pause(callback: (error?: Error) => void): void;
     stop(callback: (error?: Error) => void): void;
     setVolume(level?: number, mutedOrCallback?: boolean | ((error?: Error) => void), callback?: (error?: Error) => void): void;
-    load(media: { contentId: string; contentType: string; streamType: string }, options: { autoplay: boolean }, callback: (error?: Error) => void): void;
+    load(media: { contentId: string; contentType: string; streamType: string; metadata?: CastMediaMetadata }, options: { autoplay: boolean }, callback: (error?: Error) => void): void;
   }
 }

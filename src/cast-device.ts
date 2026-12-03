@@ -1,4 +1,4 @@
-import { Client, DefaultMediaReceiver, type CastSession } from 'castv2-client';
+import { Client, DefaultMediaReceiver, type CastMediaMetadata, type CastSession } from 'castv2-client';
 import type { CastStatus, SpeakerConfig } from './types.js';
 
 export class CastDevice {
@@ -31,7 +31,7 @@ export class CastDevice {
         this.cleanupClient(client); this.scheduleRetry(); resolve();
       }, 10000);
       client.on('error', (err: Error) => {
-        clearTimeout(timeout); this.log(`${this.config.name}: Cast connection error: ${err.message}`);
+        clearTimeout(timeout); this.log(`${this.config.name}: Cast connection error: ${describeError(err)}`);
         this.cleanupClient(client); this.scheduleRetry(); resolve();
       });
       client.connect({ host: this.config.ip, port: this.config.port ?? 8009 }, () => {
@@ -65,13 +65,16 @@ export class CastDevice {
     await new Promise<void>((resolve, reject) => this.client!.setVolume({ muted }, (err?: Error) => err ? reject(err) : resolve()));
   }
 
-  async load(url: string, contentType = 'audio/wav'): Promise<void> {
+  async load(url: string, contentType = 'audio/wav', metadata?: Pick<CastMediaMetadata, 'title' | 'artist' | 'albumName'>): Promise<void> {
     await this.connect();
     if (!this.client) throw new Error(`${this.config.name} is not connected`);
     await new Promise<void>((resolve, reject) => this.client!.launch(DefaultMediaReceiver, (err: Error | null, receiver: InstanceType<typeof DefaultMediaReceiver>) => {
       if (err) { reject(err); return; }
       this.attachReceiver(receiver);
-      receiver.load({ contentId: url, contentType, streamType: 'LIVE' }, { autoplay: true }, (loadError?: Error) => loadError ? reject(loadError) : resolve());
+      const mediaMetadata = metadata && Object.values(metadata).some((value) => Boolean(value?.trim()))
+        ? { type: 3, metadataType: 3, ...metadata }
+        : undefined;
+      receiver.load({ contentId: url, contentType, streamType: 'LIVE', ...(mediaMetadata ? { metadata: mediaMetadata } : {}) }, { autoplay: true }, (loadError?: Error) => loadError ? reject(loadError) : resolve());
     }));
   }
 
@@ -131,4 +134,9 @@ export class CastDevice {
     this.volumePoll = setInterval(read, 3000);
   }
   private cleanupClient(client: InstanceType<typeof Client>): void { if (this.client === client) { this.client = undefined; this.receiver?.close(); this.receiver = undefined; this.activeSessionId = undefined; } try { client.close(); } catch { /* already closed */ } }
+}
+
+function describeError(error: Error): string {
+  const code = (error as NodeJS.ErrnoException).code;
+  return error.message?.trim() || code || error.stack?.split('\n', 1)[0] || error.name || String(error);
 }

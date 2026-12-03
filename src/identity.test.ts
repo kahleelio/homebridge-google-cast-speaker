@@ -61,7 +61,7 @@ test('PCM HTTP endpoint serves a WAV header followed by the received PCM', async
 
 test('Shairport Sync configuration enables a distinct AirPlay 2 identity and PCM output', () => {
   const address = ['198', '51', '100', '22'].join('.');
-  const config = shairportConfig('Speaker & Room', 12000, '/nqptp-test-instance', stableMac('stable-speaker-id'), address, 'eth0');
+  const config = shairportConfig('Speaker & Room', 12000, '/nqptp-test-instance', stableMac('stable-speaker-id'), address, 'eth0', 12001);
   assert.match(config, /service_type = "airplay2"/);
   assert.match(config, /output_backend = "stdout"/);
   assert.match(config, /output_rate = 48000/);
@@ -71,5 +71,8 @@ test('Shairport Sync configuration enables a distinct AirPlay 2 identity and PCM
   assert.match(config, /airplay_device_id = 0x[0-9A-F]{12}L/);
   assert.ok(config.includes(`address = "${address}"`));
   assert.match(config, /interface = "eth0"/);
+  assert.match(config, /enabled = "yes"/);
+  assert.match(config, /socket_address = "127\.0\.0\.1"/);
+  assert.match(config, /socket_port = 12001/);
   assert.match(config, /nqptp_shared_memory_interface_name = "\/nqptp-test-instance"/);
 });

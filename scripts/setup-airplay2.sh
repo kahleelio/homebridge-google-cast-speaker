@@ -64,13 +64,13 @@ git clone --depth 1 https://github.com/mikebrady/shairport-sync.git "$BUILD_DIR/
 cd "$BUILD_DIR/shairport-sync"
 autoreconf -fi
 ./configure --prefix=/usr/local --sysconfdir=/etc \
-  --with-soxr --with-avahi --with-ssl=openssl --with-airplay-2 --with-stdout
+  --with-soxr --with-avahi --with-ssl=openssl --with-airplay-2 --with-stdout \
+  --with-metadata --with-metadata-multicast
 make -j"$JOBS"
 make install
 
 SHairport_VERSION="$(shairport-sync -V 2>&1 || true)"
 SHairport_HELP="$(shairport-sync -h 2>&1 || true)"
-# Shairport Sync's documented version marker "AirPlay2" also implies FFmpeg support.
 if ! grep -qiE 'AirPlay ?2' <<<"$SHairport_VERSION"; then
   echo "The Shairport Sync build did not report AirPlay 2 support." >&2
   echo "$SHairport_VERSION" >&2
@@ -78,6 +78,11 @@ if ! grep -qiE 'AirPlay ?2' <<<"$SHairport_VERSION"; then
 fi
 if ! grep -qi 'stdout' <<<"$SHairport_HELP"; then
   echo "The Shairport Sync build does not report the stdout PCM backend." >&2
+  exit 1
+fi
+if ! grep -qi 'metadata' <<<"$SHairport_VERSION"; then
+  echo "The Shairport Sync build does not report metadata support, which is required to gate Cast playback to an active AirPlay session." >&2
+  echo "$SHairport_VERSION" >&2
   exit 1
 fi
 

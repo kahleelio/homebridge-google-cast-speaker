@@ -11,14 +11,15 @@ class FakeMediaReceiver extends EventEmitter {
         this.loaded = loaded;
     }
     close() { this.emit('close'); }
-    load(media, _options, callback) { this.loaded(media.contentId); callback(); }
+    load(media, _options, callback) { this.loaded(media); callback(); }
     play(callback) { callback(); }
     pause(callback) { callback(); }
     stop(callback) { callback(); }
 }
 test('Cast connection joins existing media without launching or interrupting the app', async () => {
     const session = { appId: 'music-app', sessionId: 'existing-session', transportId: 'receiver-1', namespaces: [{ name: 'urn:x-cast:com.google.cast.media' }] };
-    const receiver = new FakeMediaReceiver(session);
+    let loadedMetadata;
+    const receiver = new FakeMediaReceiver(session, (media) => { loadedMetadata = media.metadata; });
     let launches = 0;
     let joins = 0;
     const client = Object.assign(new EventEmitter(), {
@@ -35,8 +36,9 @@ test('Cast connection joins existing media without launching or interrupting the
         await device.connect();
         assert.equal(launches, 0);
         assert.equal(joins, 1);
-        await device.load('http://192.0.2.1:1234/audio.wav');
+        await device.load('http://192.0.2.1:1234/audio.wav', 'audio/wav', { title: 'A song', artist: 'An artist', albumName: 'An album' });
         assert.equal(launches, 1);
+        assert.deepEqual(loadedMetadata, { type: 3, metadataType: 3, title: 'A song', artist: 'An artist', albumName: 'An album' });
     }
     finally {
         device.close();
