@@ -44,3 +44,70 @@ test('Cast connection joins existing media without launching or interrupting the
     device.close();
   }
 });
+
+test('HomeKit media commands wait for a pending Cast connection before joining and controlling playback', async () => {
+  const session: CastSession = { appId: 'music-app', sessionId: 'active-session', transportId: 'receiver-1', namespaces: [{ name: 'urn:x-cast:com.google.cast.media' }] };
+  let connectCallback: (() => void) | undefined;
+  let pauseCalls = 0;
+  const receiver = new FakeMediaReceiver(session);
+  receiver.pause = (callback: (error?: Error) => void): void => { pauseCalls++; callback(); };
+  const client = Object.assign(new EventEmitter(), {
+    connect: (_options: unknown, callback: () => void) => { connectCallback = callback; },
+    getSessions: (callback: (error: null, sessions: CastSession[]) => void) => callback(null, [session]),
+    join: (_session: CastSession, _type: typeof DefaultMediaReceiver, callback: (error: null, app: FakeMediaReceiver) => void) => callback(null, receiver),
+    launch: () => { throw new Error('Joining an existing app must not launch another receiver'); },
+    getVolume: (callback: (error: null, volume: { level: number; muted: boolean }) => void) => callback(null, { level: 0.4, muted: false }),
+    setVolume: (_volume: unknown, callback: (error?: Error) => void) => callback(),
+    close: () => undefined,
+  }) as unknown as InstanceType<typeof Client>;
+  const device = new CastDevice({ name: 'Speaker', ip: '192.0.2.22' }, () => undefined, () => client);
+  const connection = device.connect();
+  const pause = device.pause();
+  try {
+    assert.equal(pauseCalls, 0, 'the pause command waits for the in-flight connection');
+    connectCallback?.();
+    await Promise.all([connection, pause]);
+    assert.equal(pauseCalls, 1);
+  } finally {
+    device.close();
+  }
+});
+
+test('HomeKit media commands refresh Cast sessions started after Homebridge connects', async () => {
+  const session: CastSession = { appId: 'radio-app', sessionId: 'late-session', transportId: 'receiver-2', namespaces: [{ name: 'urn:x-cast:com.google.cast.media' }] };
+  let sessions: CastSession[] = [];
+  let joins = 0;
+  let pauseCalls = 0;
+  const receiver = new FakeMediaReceiver(session);
+  receiver.pause = (callback: (error?: Error) => void): void => { pauseCalls++; callback(); };
+  const client = Object.assign(new EventEmitter(), {
+    connect: (_options: unknown, callback: () => void) => callback(),
+    getSessions: (callback: (error: null, result: CastSession[]) => void) => callback(null, sessions),
+    join: (_session: CastSession, _type: typeof DefaultMediaReceiver, callback: (error: null, app: FakeMediaReceiver) => void) => { joins++; callback(null, receiver); },
+    launch: () => { throw new Error('A control request must attach to the app that is already playing'); },
+    getVolume: (callback: (error: null, volume: { level: number; muted: boolean }) => void) => callback(null, { level: 0.4, muted: false }),
+    setVolume: (_volume: unknown, callback: (error?: Error) => void) => callback(),
+    close: () => undefined,
+  }) as unknown as InstanceType<typeof Client>;
+  const logMessages: string[] = [];
+  const device = new CastDevice({ name: 'Speaker', ip: '192.0.2.23' }, (message, level = 'debug') => logMessages.push(`${level}: ${message}`), () => client);
+  try {
+    await device.connect();
+    assert.equal(joins, 0);
+    sessions = [session];
+    await device.pause();
+    assert.equal(joins, 1);
+    assert.equal(pauseCalls, 1);
+    await device.setVolume(0.3);
+    await device.setMuted(true);
+    const logs = logMessages.join('\n');
+    assert.match(logs, /Cast connection established/);
+    assert.match(logs, /attached to active Cast media session/);
+    assert.match(logs, /Cast playback state is playing/);
+    assert.match(logs, /sending Cast pause command/);
+    assert.match(logs, /sending Cast volume command \(30%\)/);
+    assert.match(logs, /sending Cast mute command \(muted\)/);
+  } finally {
+    device.close();
+  }
+});

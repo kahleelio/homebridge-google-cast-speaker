@@ -1,5 +1,5 @@
 import { Client, type CastMediaMetadata } from 'castv2-client';
-import type { CastStatus, SpeakerConfig } from './types.js';
+import type { CastStatus, PluginLogger, SpeakerConfig } from './types.js';
 export declare class CastDevice {
     readonly config: SpeakerConfig;
     private readonly log;
@@ -7,13 +7,17 @@ export declare class CastDevice {
     private client?;
     private receiver?;
     private connecting?;
+    private joining?;
     private stopped;
     private retry?;
     private volumePoll?;
     private delay;
     private readonly statusListeners;
     private activeSessionId?;
-    constructor(config: SpeakerConfig, log: (message: string) => void, createClient?: () => InstanceType<typeof Client>);
+    private lastStatusKey;
+    private lastVolumeKey;
+    private lastRefreshError;
+    constructor(config: SpeakerConfig, log: PluginLogger, createClient?: () => InstanceType<typeof Client>);
     connect(): Promise<void>;
     onStatus(listener: (status: CastStatus) => void): () => void;
     play(): Promise<void>;
@@ -25,9 +29,12 @@ export declare class CastDevice {
     close(): void;
     private withReceiver;
     private joinSession;
+    private refreshSessions;
     private followActiveSession;
     private attachReceiver;
     private scheduleRetry;
     private pollVolume;
     private cleanupClient;
+    private reportRefreshError;
+    private publishStatus;
 }

@@ -4,4 +4,11 @@ export interface PluginConfig {
   syncVolume?: boolean; logLevel?: 'error' | 'warn' | 'info' | 'debug';
   shairportSyncPath?: string;
 }
-export interface CastStatus { playerState?: string; volume?: { level?: number; muted?: boolean } }
+export type PluginLogLevel = 'error' | 'warn' | 'info' | 'debug';
+export type PluginLogger = (message: string, level?: PluginLogLevel) => void;
+export interface CastStatus {
+  playerState?: string;
+  idleReason?: string;
+  volume?: { level?: number; muted?: boolean };
+  media?: { contentId?: string; currentTime?: number; metadata?: { title?: string; artist?: string; albumName?: string } };
+}

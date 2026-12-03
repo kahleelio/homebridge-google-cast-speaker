@@ -12,7 +12,7 @@
       "ipv4": { "title": "Advertised IPv4 address (optional override)", "type": "string", "format": "ipv4" },
       "shairportSyncPath": { "title": "Shairport Sync AirPlay 2 executable", "type": "string", "default": "shairport-sync", "description": "Path to a Shairport Sync build with AirPlay 2 and stdout output enabled. NQPTP must also be installed and running." },
       "syncVolume": { "title": "Synchronize Cast and Home volume", "type": "boolean", "default": true },
-      "logLevel": { "title": "Logging level", "type": "string", "enum": ["error", "warn", "info", "debug"], "default": "info" }
+      "logLevel": { "title": "Logging level", "type": "string", "enum": ["error", "warn", "info", "debug"], "default": "info", "description": "Plugin events are written through Homebridge's logger. Use debug for Cast command details, track metadata, and Shairport Sync diagnostics." }
     }
   }
 }

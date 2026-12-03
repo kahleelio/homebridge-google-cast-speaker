@@ -8,13 +8,17 @@ export declare class CastSpeakerPlatform implements DynamicPlatformPlugin {
     private readonly log;
     private readonly Service;
     private readonly Characteristic;
+    private readonly configuredLogLevel;
     private browser?;
+    private stopping;
     constructor(log: Logger, config: PlatformConfig, api: API);
     configureAccessory(accessory: PlatformAccessory): void;
     private start;
     private addSpeaker;
     private bindControls;
+    private enqueueVolumeCommand;
     private startDiscovery;
     private readonly configShairportPath;
     private stop;
+    private writeLog;
 }

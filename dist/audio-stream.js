@@ -4,6 +4,7 @@ const MAX_CLIENT_BACKLOG = 1_000_000;
 export class PcmHttpStream {
     address;
     onError;
+    log;
     server;
     clients = new Set();
     pending = [];
@@ -12,18 +13,24 @@ export class PcmHttpStream {
     format;
     bufferOverflowReported = false;
     failed = false;
-    constructor(address, onError) {
+    constructor(address, onError, log = () => undefined) {
         this.address = address;
         this.onError = onError;
+        this.log = log;
         this.server = createServer((request, response) => {
             if (request.method !== 'GET' || request.url !== '/audio.wav' || !this.format) {
+                this.log(`Rejected HTTP audio request (${request.method ?? 'unknown'} ${request.url ?? '/'})`, 'debug');
                 response.writeHead(404).end();
                 return;
             }
             response.writeHead(200, { 'Content-Type': 'audio/wav', 'Transfer-Encoding': 'chunked', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
             response.write(waveHeader(this.format.rate, this.format.channels));
             this.clients.add(response);
-            response.on('close', () => this.clients.delete(response));
+            this.log(`Google Cast opened the local AirPlay audio stream (${this.clients.size} active stream client${this.clients.size === 1 ? '' : 's'})`, 'info');
+            response.on('close', () => {
+                this.clients.delete(response);
+                this.log(`Google Cast closed the local AirPlay audio stream (${this.clients.size} active stream client${this.clients.size === 1 ? '' : 's'})`, 'info');
+            });
             for (const chunk of this.pending)
                 response.write(chunk);
             this.pending.length = 0;
@@ -34,8 +41,14 @@ export class PcmHttpStream {
     async listen() {
         await new Promise((resolve, reject) => {
             this.server.once('error', reject);
-            this.server.listen(0, this.address, () => { this.server.removeListener('error', reject); const addr = this.server.address(); if (addr && typeof addr !== 'string')
-                this.port = addr.port; resolve(); });
+            this.server.listen(0, this.address, () => {
+                this.server.removeListener('error', reject);
+                const addr = this.server.address();
+                if (addr && typeof addr !== 'string')
+                    this.port = addr.port;
+                this.log(`Local PCM HTTP audio server listening at ${this.url}`, 'info');
+                resolve();
+            });
         });
     }
     get url() {
@@ -91,8 +104,14 @@ export class PcmHttpStream {
         this.clients.clear();
         this.pending.length = 0;
         this.pendingBytes = 0;
-        if (this.server.listening)
-            this.server.close();
+        if (this.server.listening) {
+            this.server.close((error) => {
+                if (error)
+                    this.onError(error);
+                else
+                    this.log('Local PCM HTTP audio server closed', 'info');
+            });
+        }
     }
 }
 export function waveHeader(sampleRate, channels) {

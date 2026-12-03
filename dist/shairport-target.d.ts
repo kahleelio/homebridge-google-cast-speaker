@@ -1,4 +1,5 @@
 import type { CastDevice } from './cast-device.js';
+import type { PluginLogger } from './types.js';
 /** Runs a separately installed Shairport Sync AirPlay 2 receiver and forwards its PCM stdout to Cast. */
 export declare class ShairportTarget {
     private readonly name;
@@ -28,7 +29,8 @@ export declare class ShairportTarget {
     private readonly port;
     private readonly serviceName;
     private readonly clockName;
-    constructor(name: string, id: string, binary: string, cast: CastDevice, address: string, interfaceName: string, log: (message: string) => void);
+    private pcmReceivedThisSession;
+    constructor(name: string, id: string, binary: string, cast: CastDevice, address: string, interfaceName: string, log: PluginLogger);
     start(): Promise<void>;
     private listenForMetadata;
     private handleMetadata;

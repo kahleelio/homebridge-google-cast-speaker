@@ -30,7 +30,8 @@ test('streaming WAV header describes 16-bit PCM with live stream sizes', () => {
     assert.equal(header.readUInt32LE(40), 0x7fffffff);
 });
 test('PCM HTTP endpoint serves a WAV header followed by the received PCM', async () => {
-    const stream = new PcmHttpStream(['127', '0', '0', '1'].join('.'), (error) => { throw error; });
+    const logMessages = [];
+    const stream = new PcmHttpStream(['127', '0', '0', '1'].join('.'), (error) => { throw error; }, (message, level = 'debug') => logMessages.push(`${level}: ${message}`));
     await stream.listen();
     try {
         const audio = Buffer.from([1, 2, 3, 4]);
@@ -51,6 +52,8 @@ test('PCM HTTP endpoint serves a WAV header followed by the received PCM', async
         assert.equal(combined.toString('ascii', 0, 4), 'RIFF');
         assert.deepEqual(combined.subarray(44, 48), audio);
         await reader.cancel();
+        assert.ok(logMessages.some((message) => message.includes('Local PCM HTTP audio server listening')));
+        assert.ok(logMessages.some((message) => message.includes('Google Cast opened the local AirPlay audio stream')));
     }
     finally {
         stream.close();
