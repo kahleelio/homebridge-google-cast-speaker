@@ -2,6 +2,7 @@ import type { API, DynamicPlatformPlugin, Logger, PlatformAccessory, PlatformCon
 import { CastDevice } from './cast-device.js';
 import { ShairportTarget } from './shairport-target.js';
 import { Bonjour } from 'bonjour-service';
+import { speakerConfigFromCastRecord } from './cast-discovery.js';
 import { selectIPv4Interface, stableId } from './identity.js';
 import type { CastStatus, PluginConfig, SpeakerConfig } from './types.js';
 
@@ -46,9 +47,10 @@ export class CastSpeakerPlatform implements DynamicPlatformPlugin {
     if (this.runtime.has(uuid)) return;
     let accessory = this.known.get(uuid);
     if (!accessory) { accessory = new this.api.platformAccessory(config.name, uuid); this.api.registerPlatformAccessories(PLUGIN, PLATFORM, [accessory]); }
+    accessory.displayName = config.name;
     accessory.category = this.api.hap.Categories.SPEAKER;
     const info = accessory.getService(this.Service.AccessoryInformation)!;
-    info.setCharacteristic(this.Characteristic.Manufacturer, 'Google').setCharacteristic(this.Characteristic.Model, 'Cast speaker').setCharacteristic(this.Characteristic.SerialNumber, id);
+    info.setCharacteristic(this.Characteristic.Name, config.name).setCharacteristic(this.Characteristic.Manufacturer, 'Google').setCharacteristic(this.Characteristic.Model, 'Cast speaker').setCharacteristic(this.Characteristic.SerialNumber, id);
     const service = accessory.getService(this.Service.SmartSpeaker) ?? accessory.addService(this.Service.SmartSpeaker, config.name);
     service.setCharacteristic(this.Characteristic.Name, config.name).setCharacteristic(this.Characteristic.ConfiguredName, config.name);
     service.getCharacteristic(this.Characteristic.ConfiguredName).onSet(async () => undefined);
@@ -56,6 +58,8 @@ export class CastSpeakerPlatform implements DynamicPlatformPlugin {
     const airplay: AirPlayService = new ShairportTarget(config.name, id, this.configShairportPath, device, this.ip, this.interfaceName, (message) => this.log.info(message));
     const runtime: Runtime = { accessory, device, airplay, service, syncing: false, volume: 50, muted: false, mediaState: this.Characteristic.CurrentMediaState.STOP, targetState: this.Characteristic.TargetMediaState.STOP };
     this.runtime.set(uuid, runtime);
+    service.updateCharacteristic(this.Characteristic.Mute, runtime.muted);
+    service.updateCharacteristic(this.Characteristic.Volume, runtime.volume);
     this.bindControls(runtime, syncVolume);
     void airplay.start().catch((err: Error) => this.log.error(`${config.name}: AirPlay 2 receiver failed: ${err.message}`));
     void device.connect().catch((err: Error) => this.log.warn(`${config.name}: Cast connection failed: ${err.message}`));
@@ -95,8 +99,8 @@ export class CastSpeakerPlatform implements DynamicPlatformPlugin {
     try {
       this.browser = new Bonjour();
       this.browser.find({ type: 'googlecast' }, (service) => {
-        const address = service.addresses?.find((candidate) => /^\d+\.\d+\.\d+\.\d+$/.test(candidate));
-        if (address) this.addSpeaker({ name: service.name, ip: address, port: service.port, id: service.txt?.id || service.name }, syncVolume);
+        const speaker = speakerConfigFromCastRecord(service);
+        if (speaker) this.addSpeaker(speaker, syncVolume);
       });
     } catch (err) { this.log.warn(`Cast discovery unavailable: ${String(err)}`); }
   }

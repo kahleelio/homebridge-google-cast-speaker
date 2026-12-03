@@ -120,7 +120,7 @@ export function shairportConfig(name, port, clockName, deviceIdMac, address, int
     if (!/^(?:[0-9A-F]{2}:){5}[0-9A-F]{2}$/i.test(deviceIdMac))
         throw new Error('Invalid locally administered AirPlay device ID');
     const deviceId = deviceIdMac.replaceAll(':', '');
-    return `general = {\n  name = "${safeName}";\n  address = "${address}";\n  interface = "${safeInterface}";\n  port = ${port};\n  airplay_device_id = 0x${deviceId}L;\n  output_backend = "stdout";\n  mdns_backend = "avahi";\n  service_type = "airplay2";\n  nqptp_shared_memory_interface_name = "${clockName}";\n};\nstdout = {\n  output_rate = 48000;\n  output_format = "S16_LE";\n  output_channels = 2;\n};\ndiagnostics = {\n  log_output_to = "stderr";\n};\n`;
+    return `general = {\n  name = "${safeName}";\n  address = "${address}";\n  interface = "${safeInterface}";\n  port = ${port};\n  airplay_device_id = 0x${deviceId}L;\n  output_backend = "stdout";\n  mdns_backend = "avahi";\n  service_type = "airplay2";\n  nqptp_shared_memory_interface_name = "${clockName}";\n};\nstdout = {\n  output_rate = 48000;\n  output_format = "S16_LE";\n  output_channels = 2;\n};\n`;
 }
 function reservePort(id, hash) {
     let port = 10000 + (Number.parseInt(hash.slice(0, 8), 16) % 40000);

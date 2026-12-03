@@ -1,7 +1,9 @@
+import { Client } from 'castv2-client';
 import type { CastStatus, SpeakerConfig } from './types.js';
 export declare class CastDevice {
     readonly config: SpeakerConfig;
     private readonly log;
+    private readonly createClient;
     private client?;
     private receiver?;
     private connecting?;
@@ -10,7 +12,8 @@ export declare class CastDevice {
     private volumePoll?;
     private delay;
     private readonly statusListeners;
-    constructor(config: SpeakerConfig, log: (message: string) => void);
+    private activeSessionId?;
+    constructor(config: SpeakerConfig, log: (message: string) => void, createClient?: () => InstanceType<typeof Client>);
     connect(): Promise<void>;
     onStatus(listener: (status: CastStatus) => void): () => void;
     play(): Promise<void>;
@@ -21,6 +24,9 @@ export declare class CastDevice {
     load(url: string, contentType?: string): Promise<void>;
     close(): void;
     private withReceiver;
+    private joinSession;
+    private followActiveSession;
+    private attachReceiver;
     private scheduleRetry;
     private pollVolume;
     private cleanupClient;
