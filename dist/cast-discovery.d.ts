@@ -1,6 +1,6 @@
 import type { SpeakerConfig } from './types.js';
 export interface CastMdnsRecord {
-    name: string;
+    name?: string;
     addresses?: string[];
     port: number;
     txt?: Record<string, string>;

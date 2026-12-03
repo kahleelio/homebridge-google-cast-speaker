@@ -16,9 +16,15 @@ test('Cast discovery uses friendly name and stable id from TXT metadata', () => 
 test('Cast discovery falls back to instance name when TXT metadata is missing', () => {
   assert.deepEqual(speakerConfigFromCastRecord({
     name: 'Cast-Instance', addresses: ['192.0.2.11'], port: 8009,
-  }), { name: 'Cast-Instance', ip: '192.0.2.11', port: 8009, id: 'Cast-Instance' });
+  }), { name: 'Cast Instance', ip: '192.0.2.11', port: 8009, id: 'Cast-Instance' });
 });
 
 test('Cast discovery ignores records without IPv4 addresses', () => {
   assert.equal(speakerConfigFromCastRecord({ name: 'Cast-Instance', addresses: ['fe80::1'], port: 8009 }), undefined);
+});
+
+test('Cast discovery always supplies a non-empty readable fallback name', () => {
+  assert.deepEqual(speakerConfigFromCastRecord({
+    name: '', addresses: ['192.0.2.12'], port: 8009, txt: { id: 'a1b2c3d4', md: 'Google-Home-Mini' },
+  }), { name: 'Google Home Mini c3d4', ip: '192.0.2.12', port: 8009, id: 'a1b2c3d4' });
 });
